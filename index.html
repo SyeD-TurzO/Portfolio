@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>24 ঘন্টার রুটিন</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /*
+         * --- General Styles ---
+         */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #111827;
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            color: #E5E7EB;
+            transition: all 0.3s ease-in-out;
+            position: relative;
+        }
+        
+        /*
+         * --- Canvas Background ---
+         */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /*
+         * --- Glassmorphism Effect Enhancement ---
+         */
+        .glass-container {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3), inset 0 0 10px rgba(255, 255, 255, 0.05);
+            z-index: 10;
+            position: relative;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        /*
+         * --- Task Item Enhancements ---
+         */
+        .task-item {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, background-color 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        
+        .task-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4);
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Hide the native checkbox */
+        .task-item input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+        
+        /*
+         * --- Custom SVG Checkbox Styling ---
+         */
+        .custom-checkbox {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #D1D5DB;
+            border-radius: 6px;
+            margin-right: 1rem;
+            position: relative;
+            flex-shrink: 0;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .custom-checkbox svg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke: #fff;
+        }
+
+        .custom-checkbox svg path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            transition: stroke-dashoffset 0.5s ease-in-out;
+        }
+
+        /* Checked state styles */
+        input[type="checkbox"]:checked + label .custom-checkbox {
+            background-color: #10B981;
+            border-color: #10B981;
+        }
+
+        input[type="checkbox"]:checked + label .custom-checkbox svg path {
+            stroke-dashoffset: 0;
+        }
+
+        /* Text styling */
+        .task-item label {
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            user-select: none;
+            color: white;
+            transition: color 0.3s ease-in-out;
+            line-height: 1.4;
+        }
+
+        /* Style for the checklist items when checked */
+        .task-item.completed label > span {
+            text-decoration: line-through;
+            color: rgba(156, 163, 175, 0.7);
+        }
+
+        /* Progress bar transition */
+        #progress-bar {
+            transition: width 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        /* Fireworks/Congratulations message container */
+        .fireworks-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.75);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        /* Pop-in animation for the message */
+        @keyframes pop-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        .pop-in-animation {
+            animation: pop-in 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas for the animated background particles -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Main Container for the Checklist with Enhanced Glassmorphism Effect -->
+    <div class="glass-container w-full max-w-lg p-6 md:p-8 rounded-2xl shadow-xl m-4 mx-auto">
+        
+        <!-- Header -->
+        <div class="flex items-center mb-6">
+            <span class="text-4xl mr-4 transform hover:rotate-12 transition-transform duration-300">⏰</span>
+            <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">দৈনিক রুটিন</h1>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-700 rounded-full h-3 mb-10 glass-container">
+            <div id="progress-bar" class="bg-green-500 h-full rounded-full" style="width: 0%;"></div>
+        </div>
+
+        <!-- Before Sleep Section -->
+        <div class="mb-10">
+            <div class="flex items-center mb-4">
+                <span class="text-3xl mr-3">🌙</span>
+                <h2 class="text-2xl sm:text-3xl font-semibold">ঘুমের আগে</h2>
+            </div>
+            <ul class="space-y-4">
+                <!-- Task 1 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task1" type="checkbox">
+                    <label for="task1" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            বিছানা পরিষ্কার করা <span class="text-sm text-gray-400 font-light">(💙 প্রশান্তি ও স্বাস্থ্যবিধি)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 2 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task2" type="checkbox">
+                    <label for="task2" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            ওযু/অজু <span class="text-sm text-gray-400 font-light">(💧 পবিত্রতা ও সুরক্ষা)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 3 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task3" type="checkbox">
+                    <label for="task3" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            সূরা মূলক <span class="text-sm text-gray-400 font-light">(💚 কবরের আযাব থেকে নিরাপত্তা)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 4 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task4" type="checkbox">
+                    <label for="task4" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            সূরা ফালাক, নাস, ইখলাস <span class="text-sm text-gray-400 font-light">(🟡 যাদু, চোর, জিন, শয়তান থেকে সুরক্ষা)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 5 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task5" type="checkbox">
+                    <label for="task5" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            সূরা কাফিরুন <span class="text-sm text-gray-400 font-light">(🟥 শিরক থেকে সুরক্ষা)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 6 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task6" type="checkbox">
+                    <label for="task6" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            আয়াতুল কুরসি <span class="text-sm text-gray-400 font-light">(🟦 সারারাতের বিপদ থেকে সুরক্ষা)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 7 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task7" type="checkbox">
+                    <label for="task7" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            সূরা বাকারা <span class="text-sm text-gray-400 font-light">(শেষ ৩/শেষ ২ আয়াত)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 8 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task8" type="checkbox">
+                    <label for="task8" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            তাসবিহ <span class="text-sm text-gray-400 font-light">(🟡 ৩৩ বার সুবহানাল্লাহ, ৩৩ বার আলহামদুলিল্লাহ, ৩৪ বার আল্লাহু আকবার)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 9 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task9" type="checkbox">
+                    <label for="task9" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            ঘুমের দোয়া <span class="text-sm text-gray-400 font-light">(💛 ক্ষমা ও রহমত)</span>
+                        </span>
+                    </label>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Before Fajr Section -->
+        <div>
+            <div class="flex items-center mb-4">
+                <span class="text-3xl mr-3">⏰</span>
+                <h2 class="text-2xl sm:text-3xl font-semibold">ফজরের আগে</h2>
+            </div>
+            <ul class="space-y-4">
+                <!-- Task 10 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task10" type="checkbox">
+                    <label for="task10" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            ফজরের আগে জেগে ওঠা <span class="text-sm text-gray-400 font-light">– জামাতে ফজরের সালাত আদায়</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 11 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task11" type="checkbox">
+                    <label for="task11" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            আয়াতুল কুরসি পড়া<span class="text-sm text-gray-400 font-light">(দৈনিক ৩ বার পড়া)</span>
+                        </span>
+                    </label>
+                </li>
+                <!-- Task 12 -->
+                <li class="task-item glass-container rounded-2xl p-4 flex items-start">
+                    <input id="task12" type="checkbox">
+                    <label for="task12" class="flex items-center w-full">
+                        <!-- Custom SVG Checkbox with animation -->
+                        <div class="custom-checkbox">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <span>
+                            প্রতিদিন একই রুটিন <span class="text-sm text-gray-400 font-light">(ধারাবাহিকতা = বরকত)</span>
+                        </span>
+                    </label>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Fireworks/Celebration Message -->
+    <div id="fireworks-container" class="fireworks-container">
+        <div class="text-center pop-in-animation bg-white bg-opacity-10 p-8 rounded-2xl backdrop-blur-md shadow-2xl">
+            <h2 id="congratulations-text" class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-green-400 tracking-wider">আলহামদুলিল্লাহ!</h2>
+            <p class="text-2xl sm:text-3xl mt-4 font-semibold text-gray-200">সব কাজ সম্পন্ন হয়েছে!</p>
+        </div>
+    </div>
+
+    <script>
+        const tasks = document.querySelectorAll('.task-item input[type="checkbox"]');
+        const progressBar = document.getElementById('progress-bar');
+        const fireworksContainer = document.getElementById('fireworks-container');
+        const congratulationsText = document.getElementById('congratulations-text');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const storageKey = `${appId}-daily-routine-checklist`;
+
+        // Canvas and particle animation logic
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const emojis = ['🌙', '⭐', '✨', '📿', '🕌', '🤍', '💖', '🤲']; // Emojis to animate
+        const numParticles = 50;
+
+        // Particle constructor function
+        function Particle(x, y) {
+            this.x = x;
+            this.y = y;
+            this.emoji = emojis[Math.floor(Math.random() * emojis.length)];
+            this.size = Math.random() * 20 + 10;
+            this.opacity = Math.random() * 0.5 + 0.2;
+            this.vx = (Math.random() - 0.5) * 0.5;
+            this.vy = (Math.random() - 0.5) * 0.5;
+        }
+
+        // Function to initialize particles
+        function init() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle(Math.random() * canvas.width, Math.random() * canvas.height));
+            }
+        }
+
+        // Function to draw and animate particles
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < -p.size) p.x = canvas.width;
+                if (p.x > canvas.width + p.size) p.x = -p.size;
+                if (p.y < -p.size) p.y = canvas.height;
+                if (p.y > canvas.height + p.size) p.y = -p.size;
+
+                ctx.save();
+                ctx.globalAlpha = p.opacity;
+                ctx.font = `${p.size}px Arial`;
+                ctx.fillText(p.emoji, p.x, p.y);
+                ctx.restore();
+            });
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', init);
+        
+        // Start the animation
+        init();
+        animate();
+
+
+        // Function to update the progress bar and check for completion
+        function updateProgressBar() {
+            const totalTasks = tasks.length;
+            const completedTasks = document.querySelectorAll('.task-item input[type="checkbox"]:checked').length;
+            const progress = (completedTasks / totalTasks) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            if (progress === 100) {
+                // Show fireworks and congratulations message
+                fireworksContainer.style.display = 'flex';
+                congratulationsText.parentElement.classList.add('pop-in-animation');
+
+                // Set a timeout to reset the checklist after 5 seconds
+                setTimeout(() => {
+                    tasks.forEach(task => {
+                        task.checked = false;
+                        task.closest('.task-item').classList.remove('completed');
+                    });
+                    fireworksContainer.style.display = 'none';
+                    congratulationsText.parentElement.classList.remove('pop-in-animation');
+                    saveChecklistState();
+                    updateProgressBar();
+                }, 5000);
+            } else {
+                // Hide the message if any task is unchecked
+                fireworksContainer.style.display = 'none';
+                congratulationsText.parentElement.classList.remove('pop-in-animation');
+            }
+        }
+
+        // Function to load the checklist state from localStorage
+        function loadChecklistState() {
+            try {
+                const savedState = localStorage.getItem(storageKey);
+                if (savedState) {
+                    const state = JSON.parse(savedState);
+                    tasks.forEach(task => {
+                        if (state[task.id]) {
+                            task.checked = true;
+                            // Add 'completed' class to the parent `li` for styling
+                            task.closest('.task-item').classList.add('completed');
+                        }
+                    });
+                }
+                updateProgressBar();
+            } catch (error) {
+                console.error("Failed to load checklist state from localStorage:", error);
+            }
+        }
+
+        // Function to save the checklist state to localStorage
+        function saveChecklistState() {
+            try {
+                const state = {};
+                tasks.forEach(task => {
+                    state[task.id] = task.checked;
+                });
+                localStorage.setItem(storageKey, JSON.stringify(state));
+            } catch (error) {
+                console.error("Failed to save checklist state to localStorage:", error);
+            }
+        }
+
+        // Add event listeners to all checkboxes
+        tasks.forEach(task => {
+            task.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    e.target.closest('.task-item').classList.add('completed');
+                } else {
+                    e.target.closest('.task-item').classList.remove('completed');
+                }
+                saveChecklistState();
+                updateProgressBar();
+            });
+        });
+
+        // Add event listener to dismiss the congratulations message
+        fireworksContainer.addEventListener('click', () => {
+            fireworksContainer.style.display = 'none';
+        });
+
+        // Load the state when the page loads
+        document.addEventListener('DOMContentLoaded', loadChecklistState);
+    </script>
+</body>
+</html>
